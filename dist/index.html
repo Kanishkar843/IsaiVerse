@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f9f7f4">
+  <meta name="description" content="Practice Carnatic singing with a personal Shruti, a tanpura drone and live feedback.">
+  <title>IsaiVerse AI · Singing Studio</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2m2-4v8m5-12v16m5-12v8m2-4h2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13M9 9l10-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="16" cy="16" rx="3" ry="2"/></symbol>
+    <symbol id="i-tune" viewBox="0 0 24 24"><path d="M8 3v6a4 4 0 0 0 8 0V3m-4 10v8m-2 0h4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7c-3-3-7-3-9-2v14c3-1 6 0 9 2 3-2 6-3 9-2V5c-2-1-6-1-9 2Zm0 0v14"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16M7 15l4-4 3 2 5-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zm4 4a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="nav-wrap">
+      <a class="brand" href="#studio" aria-label="IsaiVerse AI home"><span class="mark"><svg><use href="#i-wave"/></svg></span><span>IsaiVerse<span class="brand-ai"> AI</span></span></a>
+      <nav aria-label="Main navigation">
+        <a href="#studio" class="nav-active"><svg><use href="#i-wave"/></svg><span>Studio</span></a>
+        <a href="#lessons"><svg><use href="#i-book"/></svg><span>Lessons</span></a>
+        <a href="#progress"><svg><use href="#i-chart"/></svg><span>Progress</span></a>
+      </nav>
+      <span class="private"><svg><use href="#i-lock"/></svg> Private studio</span>
+    </div>
+  </header>
+  <main id="studio" class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
+        <p class="eyebrow"><span></span> Carnatic vocal studio</p>
+        <h1 id="hero-title">Find your Sa.<br><em>Build your voice.</em></h1>
+        <p>Set a comfortable tonic, listen to the tanpura, and sing with real-time feedback.</p>
+        <button class="button hero-button" id="hero-start"><svg><use href="#i-mic"/></svg> Start practice</button>
+      </div>
+    </section>
+    <section class="workspace" id="practice" aria-labelledby="workspace-title">
+      <div class="section-head"><div><p class="kicker">SING ALONG</p><h2 id="workspace-title">Practice studio</h2></div><button id="focus-settings" class="tonic-badge"><svg><use href="#i-tune"/></svg><span id="current-tonic">Sa · C4</span></button></div>
+      <div class="studio-grid">
+        <article class="card practice-card" aria-labelledby="active-title">
+          <div class="card-heading">
+            <div class="icon-tile"><svg><use href="#i-note"/></svg></div>
+            <div><h3 id="active-title">Sarali Varisai</h3><p id="active-description">Mayamalavagowla · One swara per beat</p></div>
+            <button id="listen" class="button subtle"><svg><use href="#i-play"/></svg><span>Listen</span></button>
+          </div>
+          <div class="trainer" id="phrase-tools" hidden>
+            <p class="tamil" lang="ta">வேல் வேல் முருகா</p>
+            <p id="phrase-guide">Vēl · Vēl · Mu · Ru · Gā <span>·</span> Hold ē and ā. Round your lips for both u sounds.</p>
+            <button id="speak" class="button subtle"><svg><use href="#i-volume"/></svg><span>Hear the Tamil phrase</span></button>
+            <p id="speak-status" class="micro" role="status" hidden></p>
+          </div>
+          <div id="sequence" class="sequence" aria-label="Lesson notes"></div>
+          <div class="chart">
+            <div class="chart-head"><strong>Live pitch</strong><span><i></i> Target <i></i> Your voice</span></div>
+            <canvas id="pitch-chart" aria-label="Live graph of your pitch and the lesson notes" role="img"></canvas>
+            <span class="chart-placeholder" id="chart-placeholder">Start singing to see your pitch</span>
+          </div>
+          <div class="practice-controls">
+            <button id="sing" class="button primary"><svg><use href="#i-mic"/></svg><span>Start singing</span></button>
+            <span id="practice-status" class="status" role="status">Follow the count-in, then sing one note per beat.</span>
+          </div>
+        </article>
+        <aside class="settings" aria-label="Practice settings">
+          <section class="card setting-card" id="shruti">
+            <div class="setting-head"><div class="icon-tile peach"><svg><use href="#i-tune"/></svg></div><div><h3>Shruti &amp; tanpura</h3><p>Set the Sa that feels natural.</p></div></div>
+            <label class="field-label" for="tonic">Your tonic (Sa)</label>
+            <div class="adjust"><button id="tonic-down" class="step" aria-label="Lower tonic by one semitone">−</button><select id="tonic" aria-label="Your tonic"></select><button id="tonic-up" class="step" aria-label="Raise tonic by one semitone">+</button></div>
+            <button id="calibrate" class="button outline full"><svg><use href="#i-mic"/></svg><span>Calibrate with mic</span></button>
+            <p id="calibrate-status" class="micro" role="status" hidden></p>
+            <div class="drone-row"><div><strong>Tanpura drone</strong><p>Pa · Sa · Sa · low Sa</p></div><button id="drone" class="switch" role="switch" aria-checked="false" aria-label="Tanpura drone"></button></div>
+            <label class="slider-label" for="volume">Drone volume <output id="volume-label">22%</output></label>
+            <input id="volume" type="range" min="0" max="65" value="22">
+          </section>
+          <section class="card setting-card" aria-labelledby="tempo-title">
+            <div class="setting-head"><div class="icon-tile green"><svg><use href="#i-pulse"/></svg></div><div><h3 id="tempo-title">Tempo</h3><p>Sing at a comfortable pace.</p></div></div>
+            <div class="tempo-value"><output id="tempo-label">60</output><span>BPM</span></div>
+            <input id="tempo" type="range" min="40" max="100" step="5" value="60" aria-label="Tempo in beats per minute">
+            <div class="range-ends"><span>40</span><span>100</span></div>
+            <label class="check-row"><input id="clicks" type="checkbox" checked> Play metronome during takes</label>
+          </section>
+        </aside>
+      </div>
+      <section id="feedback" class="card feedback" aria-labelledby="feedback-title" hidden>
+        <div class="section-head"><div><p class="kicker">YOUR TAKE</p><h2 id="feedback-title" tabindex="-1">Practice feedback</h2></div><span id="take-label" class="tag"></span></div>
+        <div class="feedback-grid" id="metrics"></div>
+        <div class="drill"><div><h3 id="drill-title"></h3><p id="drill-text"></p></div><button id="load-drill" class="button primary">Load drill</button></div>
+      </section>
+    </section>
+    <section class="page-section" id="lessons" aria-labelledby="lessons-title">
+      <div class="section-head"><div><p class="kicker">PRACTICE LIBRARY</p><h2 id="lessons-title">Choose a lesson</h2></div></div>
+      <div class="lesson-grid">
+        <article class="card lesson-card"><div class="icon-tile"><svg><use href="#i-note"/></svg></div><div><h3>Sarali Varisai</h3><p>Sing the ascending and descending swaras in Mayamalavagowla.</p></div><button data-lesson="sarali" class="button outline">Selected</button></article>
+        <article class="card lesson-card"><div class="icon-tile peach tamil" aria-hidden="true" lang="ta">அ</div><div><h3>Vēl Vēl Murugā</h3><p>Practice a short Tamil devotional phrase with a simple melody.</p></div><button data-lesson="tamil" class="button outline">Select lesson</button></article>
+      </div>
+    </section>
+    <section class="page-section progress" id="progress" aria-labelledby="progress-title">
+      <div class="section-head"><div><p class="kicker">ON THIS DEVICE</p><h2 id="progress-title">Recent practice</h2></div></div>
+      <div class="card history" id="history"><p>Complete a take to see your recent practice here.</p></div>
+    </section>
+    <footer><span class="footer-brand">IsaiVerse AI</span><span><svg><use href="#i-lock"/></svg> Microphone audio stays on this device.</span></footer>
+  </main>
+  <script type="module" src="studio.mjs"></script>
+</body>
+</html>
