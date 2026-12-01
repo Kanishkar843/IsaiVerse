@@ -61,7 +61,12 @@ function practiceError(error: unknown) {
 
 export default function App() {
   const [preferences] = useState(readPreferences)
-  const [lesson, setLesson] = useState(() => LESSONS.find((entry) => entry.id === preferences.lessonId) ?? LESSONS[0])
+  const [lesson, setLesson] = useState(() => {
+    const lessonId = new URLSearchParams(window.location.search).get('lesson')
+    return LESSONS.find((entry) => entry.id === lessonId)
+      ?? LESSONS.find((entry) => entry.id === preferences.lessonId)
+      ?? LESSONS[0]
+  })
   const [phase, setPhase] = useState<Phase>('ready')
   const [tonic, setTonic] = useState(preferences.tonic ?? DEFAULT_TONIC)
   const [calibrated, setCalibrated] = useState(preferences.tonic !== null)

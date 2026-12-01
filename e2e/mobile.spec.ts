@@ -15,7 +15,7 @@ test('keeps text guidance available on mobile WebKit without Web Audio', async (
       },
     })
   })
-  await page.goto('/')
+  await page.goto('/studio/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.getByRole('textbox', { name: 'Guru command or transcript' }).fill('Gamaka kya hai?')
   await page.getByRole('button', { name: 'Send command' }).tap()

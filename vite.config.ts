@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
@@ -29,6 +30,11 @@ export default defineConfig({
       })
     },
   }],
+  build: {
+    rolldownOptions: {
+      input: [resolve(import.meta.dirname, 'index.html'), resolve(import.meta.dirname, 'studio/index.html')],
+    },
+  },
   preview: { headers: productionHeaders },
   test: { include: ['src/**/*.test.ts'] },
 })

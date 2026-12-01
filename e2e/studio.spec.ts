@@ -55,7 +55,7 @@ async function useVirtualMicrophone(page: Page, mode: 'flat-ga' | 'silent' | 'de
 
 test('calibrates Sa, draws the live input, and delivers a targeted slower drill', async ({ page }) => {
   await useVirtualMicrophone(page, 'flat-ga')
-  const document = await page.goto('/')
+  const document = await page.goto('/studio/')
   expect(await document?.headerValue('permissions-policy')).toContain('microphone=(self)')
   expect(await document?.headerValue('content-security-policy')).toContain("worker-src 'self'")
   const feedback = page.getByTestId('guru-feedback')
@@ -81,7 +81,7 @@ test('calibrates Sa, draws the live input, and delivers a targeted slower drill'
 
 test('reports inadequate evidence for a silent mic', async ({ page }) => {
   await useVirtualMicrophone(page, 'silent')
-  await page.goto('/')
+  await page.goto('/studio/')
   await page.getByRole('button', { name: 'Raise tonic one semitone' }).click()
   await page.getByRole('button', { name: 'Start lesson' }).click()
   await expect(page.getByRole('button', { name: 'Finish singing' })).toBeVisible({ timeout: 28_000 })
@@ -93,7 +93,7 @@ test('reports inadequate evidence for a silent mic', async ({ page }) => {
 
 test('releases the microphone when the studio page is left', async ({ page }) => {
   await useVirtualMicrophone(page, 'silent', true)
-  await page.goto('/')
+  await page.goto('/studio/')
   await page.getByRole('button', { name: 'Calibrate with a hum' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-test-mic', 'open', { timeout: 20_000 })
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
@@ -103,7 +103,7 @@ test('releases the microphone when the studio page is left', async ({ page }) =>
 })
 
 test('remembers practice settings while resetting the command and cloud consent', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/studio/')
   await page.getByRole('button', { name: 'Thannane' }).click()
   await page.getByRole('button', { name: 'Raise tonic one semitone' }).click()
   await page.getByRole('switch', { name: 'Tanpura drone' }).click()
@@ -123,7 +123,7 @@ test('remembers practice settings while resetting the command and cloud consent'
 test('recovers from denied microphone permission in a narrow layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await useVirtualMicrophone(page, 'denied')
-  await page.goto('/')
+  await page.goto('/studio/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
@@ -159,7 +159,7 @@ test('passes a local browser speech result to the mixed-language command parser'
     Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: LocalSpeechRecognition })
   })
 
-  await page.goto('/')
+  await page.goto('/studio/')
   await expect(page.getByRole('checkbox', { name: 'Cloud dictation' })).not.toBeChecked()
   await page.getByRole('combobox', { name: 'Speech language' }).selectOption('ta-IN')
   await page.getByRole('button', { name: 'Record voice command' }).click()

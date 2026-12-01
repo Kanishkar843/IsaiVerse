@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite and allow microphone access when prompted. On a phone, serve the built app over HTTPS so the browser can open the microphone.
+Open the localhost URL printed by Vite, then choose **Start practicing** on the landing page. You can also open the studio directly at `/studio/`. Allow microphone access when prompted. On a phone, serve the built app over HTTPS so the browser can open the microphone.
 
 ```sh
 npm run build
@@ -46,6 +46,8 @@ Green is within 25 cents of the reference, amber is within 55 cents, and red mar
 The in-app Wispr Voice Interface API needs an official endpoint and access contract. `CommandRecognizer` in `src/voice/recognition.ts` is the adapter boundary. Once the official contract is available, wire a server-side transcription adapter and keep its credentials in a git-ignored local environment file. The checkout has no credential requirement. [Wispr dictionary setup](https://docs.wisprflow.ai/articles/4052411709-teach-flow-your-words-with-the-dictionary) · [Wispr language setup](https://docs.wisprflow.ai/articles/3191899797-Use-Flow-with-multiple-languages)
 
 The browser remembers the selected lesson, Shruti, speech language, and tanpura preference on this device. A reload starts with an empty transcript and cloud dictation off. Clear the site's data in your browser to reset saved preferences.
+
+The landing page uses a shortened, silent version of Arijit Dey’s tabla footage and displays a still when autoplay is disabled, reduced motion is preferred, or the browser reports reduced data use. [Original clip](https://www.pexels.com/video/close-up-of-tabla-playing-in-traditional-indian-music-31616861/) · [Pexels license](https://www.pexels.com/license/)
 
 ## Implementation
 

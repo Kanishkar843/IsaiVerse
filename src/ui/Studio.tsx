@@ -247,10 +247,10 @@ export default function Studio(props: StudioProps) {
     <>
       <header className="studio-header">
         <div className="studio-header-inner">
-          <div className="studio-brand">
+          <a href="/" className="studio-brand" aria-label="IsaiVerse AI home">
             <span className="studio-mark"><AudioLines size={22} aria-hidden="true" /></span>
             <span>IsaiVerse <strong>AI</strong></span>
-          </div>
+          </a>
           <span className="studio-status"><Headphones size={17} aria-hidden="true" /> <span>Headphones help</span></span>
         </div>
       </header>
