@@ -24,6 +24,8 @@ Run `npm ci` and `npm run build`, then publish the contents of `dist/` on an HTT
 
 The build includes a `_headers` file for compatible hosts. Other hosts can apply the same directives in their routing configuration. The policy allows microphone access from the studio origin and static scripts and workers from the same origin. It blocks framing and reserves long-lived caching for fingerprinted assets. Playwright runs against a local preview with the same security headers.
 
+The GitHub Actions **Release checks** workflow audits dependencies and runs the unit and browser suites on pushes and pull requests. A passing run publishes an `isaiverse-dist` build artifact for that commit. Deploy this artifact to ship the exact files the browser suite exercised. [Workflow runs](https://github.com/Kanishkar843/IsaiVerse/actions/workflows/checks.yml)
+
 Before making the site public, open the deployment directly on iOS Safari and Android Chrome. Grant microphone access, calibrate Sa, sing one phrase, and listen to the correction and replay. Also test leaving and returning to the tab during capture. The browser tests use a virtual audio stream, so the physical microphone, speaker bleed, and available local speech voices need this device check.
 
 ## Take a lesson
