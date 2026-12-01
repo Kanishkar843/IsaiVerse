@@ -61,10 +61,10 @@ The microphone AudioWorklet timestamps PCM samples with the Web Audio clock and 
 
 ```sh
 npm test
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Vitest feeds synthetic waveforms through the production DSP at 44.1 and 48 kHz, including flat and sharp Ga, early Pa, altered gamaka, and weak or absent input. Playwright feeds a deterministic MediaStream into Chromium at the mic boundary so the real AudioWorklet and pitch worker run in the browser. The tests exercise calibration, live plotted frames, corrective replay, retry, and permission recovery at a narrow viewport.
+Vitest feeds synthetic waveforms through the production DSP at 44.1 and 48 kHz, including flat and sharp Ga, early Pa, altered gamaka, and weak or absent input. Playwright feeds a deterministic MediaStream into Chromium at the mic boundary so the real AudioWorklet and pitch worker run in the browser. The tests exercise calibration, live plotted frames, corrective replay, retry, and permission recovery at a narrow viewport. An emulated iPhone WebKit test checks that text guidance works when Web Audio is unavailable.
 
 Microphone hardware and room acoustics affect voiced confidence. Match the count-in and sing one note at a time. The timing model tolerates small input delays, and its gamaka feedback covers the specific contours taught by the demo.

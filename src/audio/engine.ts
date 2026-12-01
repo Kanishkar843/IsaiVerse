@@ -154,9 +154,8 @@ export class AudioEngine {
       return;
     }
     this.stopDrone();
-    if (tonicHz === null) return;
-
-    const context = this.requireContext();
+    const context = this.context;
+    if (tonicHz === null || !context || context.state === 'closed') return;
     const source = context.createBufferSource();
     const gain = context.createGain();
     gain.gain.value = 0;

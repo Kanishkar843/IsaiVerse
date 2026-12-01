@@ -136,33 +136,39 @@ export default function App() {
     audio.current?.setDrone(droneEnabled.current ? tonicValue.current : null, volume)
   }
 
-  function run(task: (audioEngine: AudioEngine, signal: AbortSignal) => Promise<void>) {
+  function runOperation(task: (signal: AbortSignal) => Promise<void>) {
     if (operation.current || command.current) return
     const owner = new AbortController()
-    const audioEngine = engine()
     operation.current = owner
     setError(null)
     void (async () => {
       try {
-        await audioEngine.unlock()
-        if (owner.signal.aborted) throw abortError()
-        await task(audioEngine, owner.signal)
+        await task(owner.signal)
       } catch (failure) {
         if (operation.current === owner && !isAbort(failure)) {
-          audioEngine.setDrone(null)
+          audio.current?.setDrone(null)
           setError(practiceError(failure))
           setMessage('You can try this step again when you’re ready.')
           setPhase('ready')
         }
       } finally {
         if (operation.current === owner) {
-          audioEngine.stopCapture()
+          audio.current?.stopCapture()
           endAttempt.current = null
           setPlayhead(null)
           operation.current = null
         }
       }
     })()
+  }
+
+  function run(task: (audioEngine: AudioEngine, signal: AbortSignal) => Promise<void>) {
+    runOperation(async (signal) => {
+      const audioEngine = engine()
+      await audioEngine.unlock()
+      if (signal.aborted) throw abortError()
+      await task(audioEngine, signal)
+    })
   }
 
   function stop() {
@@ -390,7 +396,7 @@ export default function App() {
   }
 
   function respond(text: string) {
-    run(async (_audioEngine, signal) => {
+    runOperation(async (signal) => {
       setPhase('speaking')
       await say(text, signal)
       setPhase(finding ? 'feedback' : 'ready')
@@ -447,7 +453,8 @@ export default function App() {
     audio.current?.setDrone(null)
     setMessage('Listening for your spoken command.')
     try {
-      await engine().unlock()
+      // The tap can also unlock guided playback if the transcript starts a lesson.
+      if (typeof AudioContext !== 'undefined') void engine().unlock().catch(() => undefined)
       const text = await recognizeCommand({ locale: voiceLocale, allowOnline: speechCloudAllowed, signal: owner.signal })
       command.current = null
       setVoiceRecording(false)
