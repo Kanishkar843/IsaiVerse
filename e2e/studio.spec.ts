@@ -55,7 +55,9 @@ async function useVirtualMicrophone(page: Page, mode: 'flat-ga' | 'silent' | 'de
 
 test('calibrates Sa, draws the live input, and delivers a targeted slower drill', async ({ page }) => {
   await useVirtualMicrophone(page, 'flat-ga')
-  await page.goto('/')
+  const document = await page.goto('/')
+  expect(await document?.headerValue('permissions-policy')).toContain('microphone=(self)')
+  expect(await document?.headerValue('content-security-policy')).toContain("worker-src 'self'")
   const feedback = page.getByTestId('guru-feedback')
   const graph = page.getByTestId('pitch-canvas')
 

@@ -18,6 +18,14 @@ npm run build
 npm run preview
 ```
 
+## Host the production build
+
+Run `npm ci` and `npm run build`, then publish the contents of `dist/` on an HTTPS static host. For Cloudflare Pages, use the repository root, `npm run build` as the build command, and `dist` as the output directory. Use Node.js 24 for the build. [Vite deployment guide](https://vite.dev/guide/static-deploy.html) · [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/)
+
+The build includes a `_headers` file for compatible hosts. Other hosts can apply the same directives in their routing configuration. The policy allows microphone access from the studio origin and static scripts and workers from the same origin. It blocks framing and reserves long-lived caching for fingerprinted assets. Playwright runs against a local preview with the same security headers.
+
+Before making the site public, open the deployment directly on iOS Safari and Android Chrome. Grant microphone access, calibrate Sa, sing one phrase, and listen to the correction and replay. Also test leaving and returning to the tab during capture. The browser tests use a virtual audio stream, so the physical microphone, speaker bleed, and available local speech voices need this device check.
+
 ## Take a lesson
 
 1. Select **Sarali Varisai** for five swaras in Mayamalavagowla or **Thannane** for a short original Tamil folk-style phrase with a glide.
