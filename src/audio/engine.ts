@@ -12,7 +12,10 @@ interface ActiveCapture {
   source: MediaStreamAudioSourceNode;
   node: AudioWorkletNode;
   worker: Worker;
+  watchdog: number;
 }
+
+const FRAME_TIMEOUT = 3000;
 
 interface Drone {
   tonicHz: number;
@@ -67,6 +70,7 @@ export class AudioEngine {
     let worker: Worker | undefined;
     let source: MediaStreamAudioSourceNode | undefined;
     let node: AudioWorkletNode | undefined;
+    let watchdog: number | undefined;
     try {
       if (this.captureRevision !== revision || this.context !== context) {
         throw new DOMException('Microphone request was cancelled.', 'AbortError');
@@ -95,19 +99,29 @@ export class AudioEngine {
         this.stopCapture();
         onError?.(new Error(message));
       };
+      let lastFrameAt = performance.now();
       worker.onmessage = (event: MessageEvent<PitchFrame>) => {
-        if (this.captureRevision === revision) onFrame(event.data);
+        if (this.captureRevision !== revision) return;
+        lastFrameAt = performance.now();
+        onFrame(event.data);
       };
       worker.onerror = () => fail('Pitch analysis stopped. Please retry the microphone.');
+      worker.onmessageerror = () => fail('Microphone data could not be read. Please retry.');
       node.onprocessorerror = () => fail('The audio processor stopped. Please retry the microphone.');
       stream.getAudioTracks().forEach((track) => {
         track.onended = () => fail('The microphone disconnected. Please try again.');
       });
 
-      this.capture = { stream, source, node, worker };
+      watchdog = window.setInterval(() => {
+        if (performance.now() - lastFrameAt >= FRAME_TIMEOUT) {
+          fail('The microphone stopped sending audio. Check your input and try again.');
+        }
+      }, 500);
+      this.capture = { stream, source, node, worker, watchdog };
       source.connect(node).connect(context.destination);
       this.applyDroneVolume();
     } catch (error) {
+      window.clearInterval(watchdog);
       source?.disconnect();
       node?.disconnect();
       node?.port.close();
@@ -123,6 +137,7 @@ export class AudioEngine {
     const capture = this.capture;
     if (!capture) return;
     this.capture = undefined;
+    window.clearInterval(capture.watchdog);
     capture.stream.getTracks().forEach((track) => { track.onended = null; track.stop(); });
     capture.source.disconnect();
     capture.node.disconnect();

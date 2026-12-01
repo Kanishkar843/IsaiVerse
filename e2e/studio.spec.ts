@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 // The virtual microphone substitutes only the hardware input. Chromium still
 // resamples the track and runs the production AudioWorklet and DSP worker.
-async function useVirtualMicrophone(page: Page, mode: 'flat-ga' | 'silent' | 'denied') {
-  await page.addInitScript((mode) => {
+async function useVirtualMicrophone(page: Page, mode: 'flat-ga' | 'silent' | 'denied', trackLifecycle = false) {
+  await page.addInitScript(({ mode, trackLifecycle }) => {
     let requests = 0
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
       configurable: true,
@@ -41,14 +41,16 @@ async function useVirtualMicrophone(page: Page, mode: 'flat-ga' | 'silent' | 'de
         source.start()
         const track = destination.stream.getAudioTracks()[0]
         const stop = track.stop.bind(track)
+        if (trackLifecycle) document.documentElement.dataset.testMic = 'open'
         track.stop = () => {
           stop()
+          if (trackLifecycle) document.documentElement.dataset.testMic = track.readyState
           void context.close()
         }
         return destination.stream
       },
     })
-  }, mode)
+  }, { mode, trackLifecycle })
 }
 
 test('calibrates Sa, draws the live input, and delivers a targeted slower drill', async ({ page }) => {
@@ -85,6 +87,17 @@ test('reports inadequate evidence for a silent mic', async ({ page }) => {
   await expect(page.getByTestId('guru-feedback')).toContainText('too little steady singing')
   await expect(page.getByTestId('pitch-canvas')).toHaveAttribute('data-voiced-frames', '0')
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+test('releases the microphone when the studio page is left', async ({ page }) => {
+  await useVirtualMicrophone(page, 'silent', true)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Calibrate with a hum' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-test-mic', 'open', { timeout: 20_000 })
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
+  await expect(page.locator('html')).toHaveAttribute('data-test-mic', 'ended')
+  await expect(page.getByTestId('guru-feedback')).toContainText('paused when you left the studio')
+  await expect(page.getByRole('button', { name: 'Start lesson' })).toBeEnabled()
 })
 
 test('recovers from denied microphone permission in a narrow layout', async ({ page }) => {

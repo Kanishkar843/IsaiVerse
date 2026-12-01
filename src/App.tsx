@@ -84,11 +84,35 @@ export default function App() {
   const tonicValue = useRef(DEFAULT_TONIC)
   const droneEnabled = useRef(true)
 
-  useEffect(() => () => {
-    operation.current?.abort()
-    command.current?.abort()
-    audio.current?.dispose()
-    audio.current = null
+  useEffect(() => {
+    function pauseOnExit() {
+      const wasActive = Boolean(operation.current || command.current)
+      operation.current?.abort()
+      command.current?.abort()
+      operation.current = null
+      endAttempt.current = null
+      audio.current?.dispose()
+      audio.current = null
+      if (wasActive) {
+        setPhase('ready')
+        setPlayhead(null)
+        setMessage('Practice paused when you left the studio. Start again when you’re ready.')
+      }
+    }
+    function pauseWhenHidden() {
+      if (document.hidden) pauseOnExit()
+    }
+    document.addEventListener('visibilitychange', pauseWhenHidden)
+    window.addEventListener('pagehide', pauseOnExit)
+    return () => {
+      document.removeEventListener('visibilitychange', pauseWhenHidden)
+      window.removeEventListener('pagehide', pauseOnExit)
+      operation.current?.abort()
+      command.current?.abort()
+      operation.current = null
+      audio.current?.dispose()
+      audio.current = null
+    }
   }, [])
 
   function engine() {
@@ -120,6 +144,7 @@ export default function App() {
         await task(audioEngine, owner.signal)
       } catch (failure) {
         if (operation.current === owner && !isAbort(failure)) {
+          audioEngine.setDrone(null)
           setError(practiceError(failure))
           setMessage('You can try this step again when you’re ready.')
           setPhase('ready')
@@ -130,7 +155,6 @@ export default function App() {
           endAttempt.current = null
           setPlayhead(null)
           operation.current = null
-          updateDrone()
         }
       }
     })()
