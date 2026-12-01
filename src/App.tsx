@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { analyzeAttempt, analyzeTrace, calibrateTonic, slicePhrase, tracePoint } from './audio/analysis'
 import { AudioEngine } from './audio/engine'
 import { LESSONS } from './lessons'
-import type { Finding, Lesson, Phase, Phrase, PitchFrame, TracePoint } from './model'
+import { MAX_SHRUTI_HZ, MIN_SHRUTI_HZ, type Finding, type Lesson, type Phase, type Phrase, type PitchFrame, type TracePoint } from './model'
+import { readPreferences, savePreferences, type SpeechLocale } from './preferences'
 import Studio from './ui/Studio'
 import { isSpeechRecognitionAvailable, parseIntent, recognizeCommand, speakGuru } from './voice'
 
-type Locale = 'en-IN' | 'ta-IN' | 'hi-IN'
 type Playback = ReturnType<AudioEngine['playPhrase']>
 
 const DEFAULT_TONIC = 130.81
@@ -60,12 +60,13 @@ function practiceError(error: unknown) {
 }
 
 export default function App() {
-  const [lesson, setLesson] = useState(LESSONS[0])
+  const [preferences] = useState(readPreferences)
+  const [lesson, setLesson] = useState(() => LESSONS.find((entry) => entry.id === preferences.lessonId) ?? LESSONS[0])
   const [phase, setPhase] = useState<Phase>('ready')
-  const [tonic, setTonic] = useState(DEFAULT_TONIC)
-  const [calibrated, setCalibrated] = useState(false)
-  const [drone, setDrone] = useState(true)
-  const [reference, setReference] = useState(LESSONS[0].phrase)
+  const [tonic, setTonic] = useState(preferences.tonic ?? DEFAULT_TONIC)
+  const [calibrated, setCalibrated] = useState(preferences.tonic !== null)
+  const [drone, setDrone] = useState(preferences.drone)
+  const [reference, setReference] = useState(lesson.phrase)
   const [trace, setTrace] = useState<TracePoint[]>([])
   const [playhead, setPlayhead] = useState<number | null>(null)
   const [finding, setFinding] = useState<Finding | null>(null)
@@ -73,7 +74,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [transcript, setTranscript] = useState('')
   const [voiceRecording, setVoiceRecording] = useState(false)
-  const [voiceLocale, setVoiceLocale] = useState<Locale>('en-IN')
+  const [voiceLocale, setVoiceLocale] = useState<SpeechLocale>(preferences.voiceLocale)
   const [speechCloudAllowed, setSpeechCloudAllowed] = useState(false)
 
   const audio = useRef<AudioEngine | null>(null)
@@ -81,8 +82,12 @@ export default function App() {
   const command = useRef<AbortController | null>(null)
   const endAttempt = useRef<(() => void) | null>(null)
   const drill = useRef<{ phrase: Phrase; slowed: boolean } | null>(null)
-  const tonicValue = useRef(DEFAULT_TONIC)
-  const droneEnabled = useRef(true)
+  const tonicValue = useRef(tonic)
+  const droneEnabled = useRef(drone)
+
+  useEffect(() => {
+    savePreferences({ lessonId: lesson.id, tonic: calibrated ? tonic : null, drone, voiceLocale })
+  }, [lesson.id, calibrated, tonic, drone, voiceLocale])
 
   useEffect(() => {
     function pauseOnExit() {
@@ -472,7 +477,7 @@ export default function App() {
     onStart={() => start()} onReplay={() => replay()} onFinish={() => endAttempt.current?.()}
     onRetry={retry} onCalibrate={calibrateOnly} onStop={stop}
     onTonicChange={(hz) => {
-      if (operation.current || command.current || !Number.isFinite(hz) || hz < 65 || hz > 440) return
+      if (operation.current || command.current || !Number.isFinite(hz) || hz < MIN_SHRUTI_HZ || hz > MAX_SHRUTI_HZ) return
       tonicValue.current = hz
       setTonic(hz)
       setCalibrated(true)

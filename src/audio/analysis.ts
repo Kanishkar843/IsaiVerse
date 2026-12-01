@@ -1,4 +1,4 @@
-import type { Finding, Note, Phrase, PitchFrame, TracePoint } from '../model';
+import { MAX_SHRUTI_HZ, MIN_SHRUTI_HZ, type Finding, type Note, type Phrase, type PitchFrame, type TracePoint } from '../model';
 import { hzToCents, usablePitch } from './pitch';
 
 const ON_PITCH_CENTS = 25;
@@ -14,7 +14,7 @@ export function calibrateTonic(frames: PitchFrame[]): number | null {
   const stable: (PitchFrame & { hz: number })[] = [];
   let tonicHz: number | null = null;
   for (const frame of frames) {
-    if (!usablePitch(frame) || frame.hz < 65 || frame.hz > 440) {
+    if (!usablePitch(frame) || frame.hz < MIN_SHRUTI_HZ || frame.hz > MAX_SHRUTI_HZ) {
       stable.length = 0;
       continue;
     }

@@ -100,6 +100,24 @@ test('releases the microphone when the studio page is left', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Start lesson' })).toBeEnabled()
 })
 
+test('remembers practice settings while resetting the command and cloud consent', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Thannane' }).click()
+  await page.getByRole('button', { name: 'Raise tonic one semitone' }).click()
+  await page.getByRole('switch', { name: 'Tanpura drone' }).click()
+  await page.getByRole('combobox', { name: 'Speech language' }).selectOption('ta-IN')
+  await page.getByRole('checkbox', { name: 'Cloud dictation' }).check()
+  const textbox = page.getByRole('textbox', { name: 'Guru command or transcript' })
+  await textbox.fill('My temporary command')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Thannane' })).toBeVisible()
+  await expect(page.getByRole('slider', { name: 'Shruti tonic frequency in hertz' })).toHaveValue('139')
+  await expect(page.getByRole('switch', { name: 'Tanpura drone' })).not.toBeChecked()
+  await expect(page.getByRole('combobox', { name: 'Speech language' })).toHaveValue('ta-IN')
+  await expect(page.getByRole('checkbox', { name: 'Cloud dictation' })).not.toBeChecked()
+  await expect(textbox).toBeEmpty()
+})
+
 test('recovers from denied microphone permission in a narrow layout', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await useVirtualMicrophone(page, 'denied')

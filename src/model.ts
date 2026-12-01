@@ -1,3 +1,6 @@
+export const MIN_SHRUTI_HZ = 65
+export const MAX_SHRUTI_HZ = 440
+
 export interface PitchPoint {
   time: number
   cents: number

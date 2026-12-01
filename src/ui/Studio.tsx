@@ -3,11 +3,10 @@ import {
   AudioLines, BookOpen, Check, Headphones, Mic, Minus, Music2, Play, Plus,
   RotateCcw, Send, Settings2, Sparkles, Square, Timer, Volume2, Waves,
 } from 'lucide-react';
-import type { Finding, Lesson, Phase, Phrase, TracePoint } from '../model';
+import { MAX_SHRUTI_HZ, MIN_SHRUTI_HZ, type Finding, type Lesson, type Phase, type Phrase, type TracePoint } from '../model';
+import type { SpeechLocale } from '../preferences';
 import { PitchGraph } from './PitchGraph';
 import './studio.css';
-
-type VoiceLocale = 'en-IN' | 'ta-IN' | 'hi-IN';
 
 export interface StudioProps {
   lessons: readonly Lesson[];
@@ -26,7 +25,7 @@ export interface StudioProps {
   voiceAvailable: boolean;
   voiceLabel: string;
   voiceRecording: boolean;
-  voiceLocale: VoiceLocale;
+  voiceLocale: SpeechLocale;
   speechCloudAllowed: boolean;
   onSelectLesson: (id: string) => void;
   onStart: () => void;
@@ -40,7 +39,7 @@ export interface StudioProps {
   onTranscriptChange: (text: string) => void;
   onSubmitCommand: () => void;
   onVoice: () => void;
-  onVoiceLocaleChange: (locale: VoiceLocale) => void;
+  onVoiceLocaleChange: (locale: SpeechLocale) => void;
   onSpeechCloudChange: (allowed: boolean) => void;
 }
 
@@ -55,8 +54,6 @@ const PHASE_LABEL: Record<Phase, string> = {
   correction: 'Slow demonstration',
 };
 
-const MIN_TONIC = 65;
-const MAX_TONIC = 440;
 const HERO_BARS = [15, 22, 39, 29, 55, 31, 68, 97, 55, 78, 111, 82, 63, 98, 74, 46, 63, 38, 55, 32, 22, 15];
 
 function HeroDecoration() {
@@ -118,7 +115,7 @@ function CommandCard({ props, busy }: { props: StudioProps; busy: boolean }) {
       <div className="command-settings">
         <label className="command-language">
           <span className="sr-only">Speech language</span>
-          <select value={props.voiceLocale} onChange={(event) => props.onVoiceLocaleChange(event.target.value as VoiceLocale)} disabled={props.voiceRecording}>
+          <select value={props.voiceLocale} onChange={(event) => props.onVoiceLocaleChange(event.target.value as SpeechLocale)} disabled={props.voiceRecording}>
             <option value="en-IN">English (India)</option>
             <option value="ta-IN">தமிழ்</option>
             <option value="hi-IN">हिन्दी</option>
@@ -139,7 +136,7 @@ function CommandCard({ props, busy }: { props: StudioProps; busy: boolean }) {
 
 function TuningCard({ props, busy }: { props: StudioProps; busy: boolean }) {
   const tuningLocked = busy || props.voiceRecording;
-  const changeSteps = (steps: number) => props.onTonicChange(Math.min(MAX_TONIC, Math.max(MIN_TONIC, props.tonic * 2 ** (steps / 12))));
+  const changeSteps = (steps: number) => props.onTonicChange(Math.min(MAX_SHRUTI_HZ, Math.max(MIN_SHRUTI_HZ, props.tonic * 2 ** (steps / 12))));
   const calibrating = props.phase === 'calibrating';
 
   return (
@@ -153,12 +150,12 @@ function TuningCard({ props, busy }: { props: StudioProps; busy: boolean }) {
         <span className="tuning-tag">{props.calibrated ? 'Your Sa' : 'Starting Sa'}</span>
       </div>
       <div className="tuning-controls">
-        <button type="button" className="studio-button ghost icon-button" aria-label="Lower tonic one semitone" disabled={tuningLocked || props.tonic <= MIN_TONIC} onClick={() => changeSteps(-1)}>
+        <button type="button" className="studio-button ghost icon-button" aria-label="Lower tonic one semitone" disabled={tuningLocked || props.tonic <= MIN_SHRUTI_HZ} onClick={() => changeSteps(-1)}>
           <Minus size={17} aria-hidden="true" />
         </button>
         <label htmlFor="tonic-range" className="sr-only">Shruti tonic frequency in hertz</label>
-        <input id="tonic-range" type="range" min={MIN_TONIC} max={MAX_TONIC} value={Math.round(props.tonic)} disabled={tuningLocked} onChange={(event) => props.onTonicChange(event.target.valueAsNumber)} />
-        <button type="button" className="studio-button ghost icon-button" aria-label="Raise tonic one semitone" disabled={tuningLocked || props.tonic >= MAX_TONIC} onClick={() => changeSteps(1)}>
+        <input id="tonic-range" type="range" min={MIN_SHRUTI_HZ} max={MAX_SHRUTI_HZ} value={Math.round(props.tonic)} disabled={tuningLocked} onChange={(event) => props.onTonicChange(event.target.valueAsNumber)} />
+        <button type="button" className="studio-button ghost icon-button" aria-label="Raise tonic one semitone" disabled={tuningLocked || props.tonic >= MAX_SHRUTI_HZ} onClick={() => changeSteps(1)}>
           <Plus size={17} aria-hidden="true" />
         </button>
       </div>
