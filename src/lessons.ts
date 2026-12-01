@@ -6,7 +6,7 @@ const swaras = {
 } as const
 
 type Swara = keyof typeof swaras
-type Step = [Swara, beats: number, vowel?: string]
+type Step = [Swara, beats: number, vowel?: string, syllable?: string]
 
 function createPhrase(
   id: string,
@@ -20,10 +20,10 @@ function createPhrase(
   const notes: Note[] = []
   const curve: PitchPoint[] = []
 
-  for (const [index, [swara, beats, vowel]] of steps.entries()) {
+  for (const [index, [swara, beats, vowel, syllable]] of steps.entries()) {
     const [cents, swaraVowel] = swaras[swara]
     const length = beats * secondsPerBeat
-    const note = { swara, cents, start: duration, end: duration + length, vowel: vowel ?? swaraVowel }
+    const note = { swara, cents, start: duration, end: duration + length, vowel: vowel ?? swaraVowel, syllable }
     const motion = ornaments[index] ?? []
     notes.push(note)
     curve.push({ time: note.start, cents })
@@ -61,7 +61,7 @@ export const LESSONS: Lesson[] = [
     script: 'தன்னானே தானே · Thannānē thānē',
     bpm: 72,
     phrase: createPhrase('thannane', 'Thannane thane', 72, [
-      ['Sa', 1, 'a'], ['Ga', 1, 'a'], ['Pa', 1, 'e'], ['Ga', 1, 'a'], ['Sa', 1, 'e'],
+      ['Sa', 1, 'a', 'Than'], ['Ga', 1, 'a', 'Naa'], ['Pa', 1, 'e', 'Ne'], ['Ga', 1, 'a', 'Thaa'], ['Sa', 1, 'e', 'Ne'],
     ], { 1: [[0.03, -120], [0.14, -115], [0.34, 35], [0.52, 0]], 3: [[0.04, 105], [0.30, 0]] }),
   },
 ]

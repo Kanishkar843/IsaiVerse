@@ -9,6 +9,7 @@ export interface Note {
   start: number
   end: number
   vowel?: string
+  syllable?: string
 }
 
 export interface Phrase {
