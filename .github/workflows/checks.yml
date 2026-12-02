@@ -16,7 +16,9 @@ jobs:
   test:
     name: Build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
+    env:
+      ISAI_PORT: '5198'
     steps:
       - name: Check out the repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -32,6 +34,20 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - name: Start the packaged app
+        run: docker compose up --build -d --wait --wait-timeout 120
+      - name: Check the container voice and song correction
+        env:
+          ISAI_E2E_ORIGIN: http://127.0.0.1:5198
+        run: |
+          python server/smoke_test.py "$ISAI_E2E_ORIGIN"
+          npm run test:e2e -- e2e/songbook.spec.ts
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=80
+      - name: Stop the packaged app
+        if: always()
+        run: docker compose down
       - name: Upload the tested static build
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:

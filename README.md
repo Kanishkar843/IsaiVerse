@@ -1,6 +1,26 @@
 # IsaiVerse AI
 
-A voice-first Carnatic practice studio. Find a comfortable Sa, listen to a short sung phrase, and sing it back while the studio plots your pitch. The guru points out the clearest measured issue and demonstrates the relevant segment at a slower tempo.
+A voice-first Carnatic practice studio with 30 built-in song melodies and two warm-ups. Find a comfortable Sa, listen to a short sung phrase, and sing it back while the studio plots your pitch. The guru explains the clearest measured issue, demonstrates the relevant segment more slowly, and lets you review each note.
+
+## Run with Docker
+
+Use Docker Desktop with Linux containers, or Docker Engine with the Compose plugin. From the repository root, run:
+
+```sh
+docker compose up --build -d --wait
+```
+
+Open `http://127.0.0.1:8080` and choose **Browse lessons**. The first build downloads the pinned [Indian-English Piper voice](https://huggingface.co/navgurukul-ai-labs/text-to-speech-en-IN-piper) from Hugging Face. The model is about 64 MB, runs on CPU, and needs neither an API key nor a GPU. The finished services run locally, and the app works without Hugging Face at runtime. The container serves the web app on localhost. To use it on another device, put the web service behind HTTPS so the microphone is available.
+
+If port 8080 is occupied, set `ISAI_PORT` before starting Compose and open the corresponding localhost URL. For example, PowerShell uses `$env:ISAI_PORT = '5198'`.
+
+```sh
+docker compose ps
+python server/smoke_test.py http://127.0.0.1:8080
+docker compose down
+```
+
+Verba TTS is a promising lightweight option. The creator offers a hosted demo. An official self-hosted release and license would be needed to package Verba in this project. See [voice implementation and model credits](server/VOICE.md) and the [Verba project](https://suryatk.in/work/verba-tts).
 
 ## Run locally
 
@@ -18,22 +38,24 @@ npm run build
 npm run preview
 ```
 
-## Host the production build
+## Host the static build
 
 Run `npm ci` and `npm run build`, then publish the contents of `dist/` on an HTTPS static host. For Cloudflare Pages, use the repository root, `npm run build` as the build command, and `dist` as the output directory. Use Node.js 24 for the build. [Vite deployment guide](https://vite.dev/guide/static-deploy.html) · [Cloudflare Pages headers](https://developers.cloudflare.com/pages/configuration/headers/)
 
 The build includes a `_headers` file for compatible hosts. Other hosts can apply the same directives in their routing configuration. The policy allows microphone access from the studio origin and static scripts and workers from the same origin. It blocks framing and reserves long-lived caching for fingerprinted assets. Playwright runs against a local preview with the same security headers.
 
-The GitHub Actions **Release checks** workflow audits dependencies and runs the unit and browser suites on pushes and pull requests. A passing run publishes an `isaiverse-dist` build artifact for that commit. Deploy this artifact to ship the exact files the browser suite exercised. [Workflow runs](https://github.com/Kanishkar843/IsaiVerse/actions/workflows/checks.yml)
+The static build uses installed browser voices for speech when available. The Docker build also runs the bundled Piper voice service. The GitHub Actions **Release checks** workflow tests the static build and exercises the Docker song correction path. A passing run publishes the tested static files as `isaiverse-dist`. [Workflow runs](https://github.com/Kanishkar843/IsaiVerse/actions/workflows/checks.yml)
 
 Before making the site public, open the deployment directly on iOS Safari and Android Chrome. Grant microphone access, calibrate Sa, sing one phrase, and listen to the correction and replay. Also test leaving and returning to the tab during capture. The browser tests use a virtual audio stream, so the physical microphone, speaker bleed, and available local speech voices need this device check.
 
 ## Take a lesson
 
-1. Select **Sarali Varisai** for five swaras in Mayamalavagowla or **Thannane** for a short original Tamil folk-style phrase with a glide.
+1. Search **Lesson library** or filter it to **Songs**. Select any of the 30 public-domain melodies and use **Next phrase** to work through it. **Sarali Varisai** and **Thannane** are available under **Warm-ups**. You can also type a song command such as `Teach me Frère Jacques`.
 2. Press **Start lesson** or enter a command such as `Teach me Carnatic music from the beginning`. Hold a comfortable hum to set Sa. The Shruti control also supports manual adjustment.
 3. Listen to the sung reference and tanpura. Start singing on the beat after the second count-in click. The tanpura pauses while the mic is open to reduce bleed.
-4. Read the overlaid pitch curves and listen to the guru. A take with enough clear signal can produce feedback such as a flat Ga, an early landing on Pa, or a glide that diverges from the model. **Retry drill** practices the highlighted segment at a slower tempo. **Hear reference** plays the full lesson without asking for microphone permission.
+4. Read the overlaid pitch curves and listen to the guru. A clear take can get specific feedback about pitch, timing, missed notes, short holds, and the authored glides in the warm-ups. Expand **Review each note** for the breakdown. **Retry drill** isolates the highlighted segment at a slower tempo. **Hear reference** plays the selected phrase without opening the microphone.
+
+The 30 songs use monophonic melody lines downloaded as CC0 MusicXML from the [Public Domain Song Anthology](https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi%3A10.18130%2FV3%2FC4RD06). The app keeps the pitched notes, durations and rests, splits the written melody into short phrases, and generates each reference at the learner's Shruti. These are swara arrangements of international melodies, with assessment focused on melody and rhythm. Run `python scripts/import-songs.py` to refresh the bundled score data from the documented source files.
 
 Green is within 25 cents of the reference, amber is within 55 cents, and red marks larger deviations or measured timing and glide errors. The graph leaves gaps for low-confidence audio. Keyboard-operable controls and text feedback are available alongside the graph. Guru speech uses an English on-device voice when the browser provides one.
 
@@ -55,11 +77,12 @@ The landing page uses a shortened, silent version of Arijit Dey’s tabla footag
 | --- | --- |
 | Practice state and corrective loop | `src/App.tsx` |
 | Browser audio, pitch estimation, and comparison | `src/audio/` |
-| Lesson timing, swaras, and reference contours | `src/lessons.ts` |
+| Warm-up contours and bundled song arrangements | `src/lessons.ts`, `src/songbook.ts` |
 | Voice recognition, vocabulary, and intent routing | `src/voice/` |
 | Mobile-first studio and live canvas | `src/ui/` |
+| Docker web gateway and private CPU voice service | `docker/`, `server/`, `compose.yaml` |
 
-The microphone AudioWorklet timestamps PCM samples with the Web Audio clock and transfers them to a DSP worker. Pitchy estimates a monophonic fundamental and clarity. The comparison uses cents relative to calibrated Sa, note coverage, stable-entry timing, and deviation from authored glide contours. The same reference data drives the synthesizer, graph, and correction playback. Singing audio stays on the device and is discarded as the worker processes it. Pitch and timing results are held in memory for the current session.
+The microphone AudioWorklet timestamps PCM samples with the Web Audio clock and transfers them to a DSP worker. Pitchy estimates a monophonic fundamental and clarity. The comparison uses cents relative to calibrated Sa, note coverage, stable-entry timing, and deviation from authored glide contours. The same reference data drives the synthesizer, graph, and correction playback. Singing audio stays in the browser and is discarded as the worker processes it. Pitch and timing results are held in memory for the current session. In Docker, the short written feedback sent to the same-origin voice service is used only to generate the spoken reply.
 
 ## Verify
 
