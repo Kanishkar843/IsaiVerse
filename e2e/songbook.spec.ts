@@ -102,6 +102,13 @@ test('coaches an imported song from live audio without uploading or keeping the 
   await page.goto('/studio/')
   await openTwinkle(page)
   await page.getByRole('button', { name: 'Raise tonic one semitone' }).click()
+  const voiceResponses: { type: string | undefined; body: Buffer }[] = []
+  page.on('response', async (response) => {
+    if (response.ok() && new URL(response.url()).pathname === '/api/tts'
+      && response.request().postData()?.includes('cents flat')) {
+      voiceResponses.push({ type: response.headers()['content-type'], body: await response.body() })
+    }
+  })
   await page.getByRole('button', { name: 'Start lesson' }).click()
   await expect(page.getByRole('button', { name: 'Finish singing' })).toBeVisible({ timeout: 32_000 })
 
@@ -118,6 +125,12 @@ test('coaches an imported song from live audio without uploading or keeping the 
   await expect(notes.nth(4)).toContainText('No correction flagged')
 
   await expect(page.getByRole('button', { name: 'Retry drill' })).toBeEnabled({ timeout: 28_000 })
+  if (process.env.ISAI_E2E_ORIGIN) {
+    await expect.poll(() => voiceResponses.length).toBeGreaterThan(0)
+    expect(voiceResponses[0].type).toBe('audio/wav')
+    expect(voiceResponses[0].body.subarray(0, 4).toString()).toBe('RIFF')
+    expect(voiceResponses[0].body.length).toBeGreaterThan(1000)
+  }
   await page.reload()
   await expect(graph).toHaveAttribute('data-voiced-frames', '0')
   await expect(review).toHaveCount(0)

@@ -137,7 +137,7 @@ export default function App() {
   async function say(text: string, signal: AbortSignal) {
     if (signal.aborted) throw abortError()
     setMessage(text)
-    await speakGuru(text, { locale: 'en-IN', signal })
+    await speakGuru(text, { locale: 'en-IN', signal, audioContext: audio.current?.audioContext })
     if (signal.aborted) throw abortError()
   }
 

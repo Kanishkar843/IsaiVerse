@@ -43,6 +43,10 @@ export class AudioEngine {
     return this.context?.currentTime ?? 0;
   }
 
+  get audioContext(): AudioContext | undefined {
+    return this.context;
+  }
+
   async unlock(): Promise<void> {
     if (!this.context || this.context.state === 'closed') {
       if (typeof AudioContext === 'undefined') throw new Error('This browser does not support Web Audio.');
