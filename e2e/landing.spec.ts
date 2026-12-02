@@ -33,3 +33,17 @@ test('uses the poster on reduced motion and opens the selected lesson on mobile'
   await page.getByRole('link', { name: 'IsaiVerse AI home' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Find your Sa.')
 })
+
+test('plays video on the studio entry and pauses it during practice', async ({ page }) => {
+  await page.goto('/studio/')
+  const video = page.locator('#studio-hero-video')
+  await expect.poll(() => video.evaluate((element) => (element as HTMLVideoElement).currentTime)).toBeGreaterThan(0)
+  const pause = page.getByRole('button', { name: 'Pause background video' })
+  await pause.click()
+  await expect(page.getByRole('button', { name: 'Play background video' })).toBeVisible()
+  await page.getByRole('button', { name: 'Play background video' }).click()
+  await expect(pause).toBeEnabled()
+  await page.getByRole('button', { name: 'Hear reference' }).click()
+  await expect(page.getByRole('button', { name: 'Play background video' })).toBeDisabled()
+  expect(await video.evaluate((element) => (element as HTMLVideoElement).paused)).toBe(true)
+})

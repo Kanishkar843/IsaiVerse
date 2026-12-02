@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useRef, type FormEvent } from 'react';
 import {
   AudioLines, BookOpen, Headphones, Mic, Minus, Music2, Play, Plus,
   RotateCcw, Send, Settings2, Sparkles, Square, Timer, Volume2, Waves,
@@ -9,6 +9,8 @@ import type { NoteFeedback as NoteResult } from '../audio/analysis';
 import { LessonCatalog } from './LessonCatalog';
 import { NoteFeedback } from './NoteFeedback';
 import { PitchGraph } from './PitchGraph';
+import { mountBackgroundVideo } from '../landing/background-video';
+import studioPoster from '../landing/tabla-poster.webp';
 import './studio.css';
 
 export interface StudioProps {
@@ -60,17 +62,31 @@ const PHASE_LABEL: Record<Phase, string> = {
   correction: 'Slow demonstration',
 };
 
-const HERO_BARS = [15, 22, 39, 29, 55, 31, 68, 97, 55, 78, 111, 82, 63, 98, 74, 46, 63, 38, 55, 32, 22, 15];
+function StudioHero({ motionAllowed }: { motionAllowed: boolean }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const motion = useRef<ReturnType<typeof mountBackgroundVideo> | null>(null);
 
-function HeroDecoration() {
+  useEffect(() => {
+    if (!video.current || !toggle.current) return;
+    const controller = mountBackgroundVideo(video.current, toggle.current);
+    motion.current = controller;
+    return () => { controller.dispose(); motion.current = null; };
+  }, []);
+
+  useEffect(() => {
+    motion.current?.setEnabled(motionAllowed);
+  }, [motionAllowed]);
+
   return (
-    <div className="hero-art" aria-hidden="true">
-      <div className="hero-rings">
-        {[119, 155, 191, 230, 269, 306, 344].map((size) => <span key={size} style={{ '--ring-size': `${size}px` } as CSSProperties} />)}
+    <div className="studio-hero">
+      <video ref={video} id="studio-hero-video" className="studio-hero-video" poster={studioPoster} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} />
+      <div className="studio-hero-copy">
+        <span className="hero-kicker"><AudioLines size={16} aria-hidden="true" /> Voice practice studio</span>
+        <h1>Practice with your AI guru</h1>
+        <p>Listen to a phrase, sing it back, and see where each note lands.</p>
       </div>
-      <div className="hero-bars">
-        {HERO_BARS.map((size, index) => <span key={index} style={{ '--bar-height': `${size}px` } as CSSProperties} />)}
-      </div>
+      <button ref={toggle} type="button" className="studio-video-toggle" aria-controls="studio-hero-video" disabled={!motionAllowed} hidden>Play background video</button>
     </div>
   );
 }
@@ -313,14 +329,7 @@ export default function Studio(props: StudioProps) {
         </div>
       </header>
       <main className="studio-shell">
-        <div className="studio-hero">
-          <HeroDecoration />
-          <div className="studio-hero-copy">
-            <span className="hero-kicker"><AudioLines size={16} aria-hidden="true" /> Voice practice studio</span>
-            <h1>Practice with your AI guru</h1>
-            <p>Listen to a phrase, sing it back, and see where each note lands.</p>
-          </div>
-        </div>
+        <StudioHero motionAllowed={!busy && !props.voiceRecording} />
         <div className="studio-grid">
           <CommandCard props={props} busy={busy} />
           <div className="studio-main" ref={practice}>
