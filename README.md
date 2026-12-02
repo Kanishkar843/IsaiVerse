@@ -48,6 +48,16 @@ The static build uses installed browser voices for speech when available. The Do
 
 Before making the site public, open the deployment directly on iOS Safari and Android Chrome. Grant microphone access, calibrate Sa, sing one phrase, and listen to the correction and replay. Also test leaving and returning to the tab during capture. The browser tests use a virtual audio stream, so the physical microphone, speaker bleed, and available local speech voices need this device check.
 
+## Deploy on Vercel
+
+The Container preset builds the final Docker stage. It serves the landing page, studio, and same-origin Piper speech API from one container. Run the following from the linked Vercel project directory:
+
+```sh
+npx vercel deploy --prod --env PORT=8080
+```
+
+After deployment, check both pages and video playback. Run the speech smoke test against the HTTPS deployment URL to verify the voice service. [Vercel container deployment guide](https://vercel.com/kb/guide/does-vercel-support-docker-deployments)
+
 ## Take a lesson
 
 1. Search **Lesson library** or filter it to **Songs**. Select any of the 30 public-domain melodies and use **Next phrase** to work through it. **Sarali Varisai** and **Thannane** are available under **Warm-ups**. You can also type a song command such as `Teach me Frère Jacques`.
@@ -69,7 +79,7 @@ The in-app Wispr Voice Interface API needs an official endpoint and access contr
 
 The browser remembers the selected lesson, Shruti, speech language, and tanpura preference on this device. A reload starts with an empty transcript and cloud dictation off. Clear the site's data in your browser to reset saved preferences.
 
-The landing page uses a shortened, silent version of Arijit Dey’s tabla footage and displays a still when autoplay is disabled, reduced motion is preferred, or the browser reports reduced data use. [Original clip](https://www.pexels.com/video/close-up-of-tabla-playing-in-traditional-indian-music-31616861/) · [Pexels license](https://www.pexels.com/license/)
+The landing page and studio use a shortened, silent version of Arijit Dey’s tabla footage and display a still when autoplay is disabled, reduced motion is preferred, or the browser reports reduced data use. The studio pauses the video during practice. [Original clip](https://www.pexels.com/video/close-up-of-tabla-playing-in-traditional-indian-music-31616861/) · [Pexels license](https://www.pexels.com/license/)
 
 ## Implementation
 

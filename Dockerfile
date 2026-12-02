@@ -24,3 +24,7 @@ COPY server/guru.py ./server/guru.py
 USER 10001:10001
 EXPOSE 8080
 CMD ["python", "server/guru.py"]
+
+FROM voice AS deployment
+ENV ISAI_STATIC_DIR=/app/dist
+COPY --from=build /app/dist /app/dist

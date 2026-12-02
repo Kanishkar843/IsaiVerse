@@ -4,6 +4,7 @@ import io
 import json
 import logging
 import os
+import re
 import socket
 import threading
 import wave
@@ -24,10 +25,33 @@ MAX_TEXT_CHARS = 420
 LOG = logging.getLogger("isai-tts")
 
 
+def video_range(header, size):
+    match = re.fullmatch(r"bytes=(\d{0,20})-(\d{0,20})", header)
+    if not match or not any(match.groups()) or size == 0:
+        return None
+    first, last = match.groups()
+    if first:
+        start = int(first)
+        end = min(size - 1, int(last)) if last else size - 1
+    else:
+        start, end = max(0, size - int(last)), size - 1
+    return (start, end) if 0 <= start <= end < size else None
+
+
+def read_site_headers(static):
+    path = static / "_headers"
+    if not path.is_file():
+        return ()
+    global_rules = path.read_text(encoding="utf-8").split("\n\n", 1)[0]
+    return tuple(tuple(line.strip().split(": ", 1)) for line in global_rules.splitlines()[1:])
+
+
 class GuruHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, voice, gate, **kwargs):
+    def __init__(self, *args, voice, gate, site_headers, **kwargs):
         self.voice = voice
         self.gate = gate
+        self.site_headers = site_headers
+        self.video_bytes = None
         super().__init__(*args, **kwargs)
 
     def log_message(self, *_):
@@ -39,8 +63,57 @@ class GuruHandler(SimpleHTTPRequestHandler):
         return None
 
     def end_headers(self):
-        self.send_header("X-Content-Type-Options", "nosniff")
+        path = urlsplit(self.path).path
+        if self.site_headers and not path.startswith("/api/") and path != "/healthz":
+            for name, value in self.site_headers:
+                self.send_header(name, value)
+            cache = "public, max-age=31536000, immutable" if path.startswith("/assets/") else "no-cache"
+            self.send_header("Cache-Control", cache)
+        else:
+            self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
+
+    def send_head(self):
+        path = urlsplit(self.path).path
+        if path == "/_headers":
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return None
+        requested = self.headers.get("Range")
+        asset = Path(self.translate_path(path))
+        if not requested or not path.startswith("/assets/") or asset.suffix not in {".mp4", ".webm"} or not asset.is_file():
+            return super().send_head()
+
+        size = asset.stat().st_size
+        bounds = video_range(requested, size)
+        if not bounds:
+            self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        start, end = bounds
+        length = end - start + 1
+        stream = asset.open("rb")
+        stream.seek(start)
+        self.video_bytes = length
+        self.send_response(HTTPStatus.PARTIAL_CONTENT)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Type", self.guess_type(str(asset)))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(length))
+        self.end_headers()
+        return stream
+
+    def copyfile(self, source, outputfile):
+        if self.video_bytes is None:
+            return super().copyfile(source, outputfile)
+        remaining = self.video_bytes
+        while remaining:
+            block = source.read(min(64 * 1024, remaining))
+            if not block:
+                break
+            outputfile.write(block)
+            remaining -= len(block)
 
     def send_bytes(self, status, content_type, body):
         self.send_response(status)
@@ -142,7 +215,7 @@ def main():
     static = Path(os.environ.get("ISAI_STATIC_DIR", "dist"))
     voice_file = Path(os.environ.get("ISAI_VOICE_DIR", "voices")) / VOICE_FILENAME
     voice = load_voice(voice_file)
-    handler = partial(GuruHandler, directory=str(static), voice=voice, gate=threading.Lock())
+    handler = partial(GuruHandler, directory=str(static), voice=voice, gate=threading.Lock(), site_headers=read_site_headers(static))
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", "8080"))
     with GuruServer((host, port), handler) as server:
