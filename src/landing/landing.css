@@ -72,7 +72,7 @@ a { color: inherit; }
   .nav-links { display: flex; }
   .hero-video { inset: 0 0 0 auto; width: 78%; mask-image: linear-gradient(90deg, transparent, black 17%); }
   .practice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
-  .lesson-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
+  .lesson-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
   .lesson { padding: 1.55rem; }
 }
 

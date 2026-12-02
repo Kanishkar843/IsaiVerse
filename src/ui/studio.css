@@ -58,6 +58,19 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 11px;
 }
 .studio-brand strong { color: #844479; }
+.studio-header-actions { display: flex; align-items: center; gap: 1rem; }
+.library-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  color: var(--accent-dark);
+  font-size: .9rem;
+  font-weight: 760;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.library-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 .studio-status { font-size: .82rem; color: var(--muted); font-weight: 650; }
 .studio-status svg { color: #785883; flex: none; }
 
@@ -116,7 +129,14 @@ h1, h2, h3, p { margin: 0; }
 .phase-pill[data-live='true']::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #31936d; }
 .practice-meta { display: flex; flex-wrap: wrap; gap: .45rem .85rem; margin-top: .45rem; color: #776980; font-size: .84rem; font-weight: 650; }
 .practice-meta span { display: flex; align-items: center; gap: .3rem; }
+.lesson-origin { color: var(--muted); line-height: 1.4; margin-top: .2rem; }
 .lesson-script { margin-top: .52rem; font-size: .99rem; color: #713d68; line-height: 1.55; }
+.swara-script { font-weight: 700; }
+.lesson-source { margin-top: .85rem; color: var(--muted); font-size: .86rem; }
+.lesson-source a { color: inherit; text-underline-offset: .18em; }
+.phrase-navigation { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .85rem; }
+.phrase-picker { grid-column: 1 / -1; }
+.phrase-navigation .studio-button { min-width: 0; }
 
 .pitch-panel { margin-top: 1rem; }
 .pitch-figure { margin: 0; }
@@ -166,6 +186,21 @@ h1, h2, h3, p { margin: 0; }
 .guru-note p + p { margin-top: .35rem; }
 .guru-note .feedback-label { color: #7b3e70; font-size: .79rem; font-weight: 800; }
 .guru-note .studio-button { margin-top: .65rem; }
+.note-review {
+  margin-top: .8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: .12rem .75rem;
+}
+.note-review summary { padding: .65rem 0; cursor: pointer; color: var(--accent-dark); font-size: .92rem; font-weight: 770; }
+.note-review summary:focus-visible { outline: 3px solid #a45390; outline-offset: 2px; border-radius: 4px; }
+.note-review-list { margin: 0; padding: 0; list-style: none; }
+.note-review-list li { border-top: 1px solid var(--line); padding: .58rem 0; }
+.note-review-list p { margin-top: .35rem; color: var(--muted); line-height: 1.45; font-size: .88rem; }
+.note-review-row { display: flex; align-items: baseline; gap: .32rem .5rem; flex-wrap: wrap; }
+.note-review-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .82rem; }
+.note-review-label { margin-left: auto; color: var(--muted); font-size: .81rem; font-weight: 700; }
+.note-review-label[data-issue='true'] { color: #8f2a41; }
 .error-note { color: #8f2a41; border: 1px solid #f1c9d2; background: #fff1f4; padding: .75rem .9rem; border-radius: 12px; line-height: 1.45; }
 
 .command-form { margin-top: .75rem; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .38rem; }
@@ -207,7 +242,29 @@ h1, h2, h3, p { margin: 0; }
 .toggle-switch[aria-checked='true'] { background: var(--accent); }
 .toggle-switch[aria-checked='true']::after { transform: translateX(16px); }
 
-.lesson-list { display: grid; gap: .55rem; margin-top: .72rem; }
+.catalog-head { align-items: center; }
+.catalog-total { color: var(--muted); white-space: nowrap; font-size: .82rem; font-weight: 700; }
+.catalog-controls { margin-top: .8rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.catalog-search, .catalog-filter { position: relative; display: flex; align-items: center; min-width: 0; }
+.catalog-search svg { position: absolute; left: .65rem; color: var(--muted); pointer-events: none; }
+.catalog-search input, .catalog-filter select {
+  width: 100%;
+  min-height: 44px;
+  min-width: 0;
+  border: 1px solid #e2d7e0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.catalog-search input { padding: .45rem .35rem .45rem 2rem; }
+.catalog-search input::placeholder { color: #827588; opacity: 1; }
+.catalog-filter::after { content: ''; position: absolute; width: 7px; height: 7px; border: solid #7d5276; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translateY(-2px); right: 10px; pointer-events: none; }
+.catalog-filter select { appearance: none; padding: .45rem 1.45rem .45rem .55rem; font-size: .88rem; text-overflow: ellipsis; }
+.catalog-filter select:focus-visible { outline: 3px solid #a45390; outline-offset: 3px; }
+.catalog-results { margin-top: .65rem; color: var(--muted); font-size: .86rem; }
+.catalog-pagination { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; margin-top: .65rem; }
+.lesson-list { display: grid; gap: .55rem; margin: .65rem 0 0; padding: 0; list-style: none; }
 .lesson-option {
   width: 100%;
   min-width: 0;
@@ -224,7 +281,7 @@ h1, h2, h3, p { margin: 0; }
 .lesson-option[aria-pressed='true'] { background: #f9f0f7; border-color: #d9bdd5; }
 .lesson-option:hover:not(:disabled) { border-color: #ba8fb4; }
 .lesson-icon { width: 35px; height: 35px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #efe1ee; color: #77446f; }
-.lesson-option:nth-child(even) .lesson-icon { background: #fae8dd; color: #8c4b32; }
+.lesson-list li:nth-child(even) .lesson-icon { background: #fae8dd; color: #8c4b32; }
 .lesson-text { flex: 1; min-width: 0; }
 .lesson-text strong, .lesson-text small { display: block; }
 .lesson-text strong { font-size: .91rem; line-height: 1.2; }
@@ -247,7 +304,11 @@ h1, h2, h3, p { margin: 0; }
   .studio-hero p { max-width: 44ch; }
   .card-padding { padding: 1.2rem; }
   .hero-art { opacity: .74; right: .1rem; }
+  .phrase-navigation { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .phrase-picker { grid-column: auto; }
 }
+
+@media (max-width: 619px) { .studio-header-actions .studio-status { display: none; } }
 
 @media (min-width: 850px) {
   .studio-shell { padding-inline: 2rem; }
@@ -266,6 +327,8 @@ h1, h2, h3, p { margin: 0; }
   .studio-main, .studio-grid { gap: 1.05rem; }
   .practice-actions { order: 1; }
   .guru-note { order: 2; }
+  .note-review { order: 3; }
+  .lesson-source { order: 4; }
 }
 
 @media (prefers-reduced-motion: reduce) {

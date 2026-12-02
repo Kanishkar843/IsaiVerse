@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Phrase, PitchFrame } from '../model';
-import { analyzeAttempt, analyzeTrace, calibrateTonic, referenceCentsAt, slicePhrase, tracePoint } from './analysis';
+import { analyzeAttempt, analyzeAttemptReport, analyzeTrace, calibrateTonic, referenceCentsAt, slicePhrase, tracePoint } from './analysis';
 import { centsToHz, PitchStream } from './pitch';
 
 const TONIC = 196;
@@ -44,6 +44,14 @@ function sing(guide: Phrase, deviation: (time: number, target: number) => number
   }), sampleRate);
 }
 
+function singWithGaps(isVoicedAt: (time: number) => boolean): PitchFrame[] {
+  const tone = voicedAudio((time) => referenceCentsAt(phrase, Math.min(time, phrase.duration)) ?? 0);
+  return track(phrase.duration + 0.1, (time, rate) => {
+    const sample = tone(time, rate);
+    return isVoicedAt(time) ? sample : 0;
+  }, 48_000);
+}
+
 describe('acoustic pitch feedback from generated microphone waveforms', () => {
   it.each([{ detuning: -42, kind: 'flat', rate: 44_100 }, { detuning: 68, kind: 'sharp', rate: 48_000 }] as const)(
     'detects Ga sung $detuning cents $kind at $rate Hz', ({ detuning, kind, rate }) => {
@@ -80,7 +88,9 @@ describe('acoustic pitch feedback from generated microphone waveforms', () => {
     }, 48_000);
     for (const frames of [quiet, noise]) {
       expect(frames.every((frame) => frame.hz === null)).toBe(true);
-      expect(analyzeAttempt(frames, phrase, TONIC).kind).toBe('insufficient');
+      const report = analyzeAttemptReport(frames, phrase, TONIC);
+      expect(report.finding.kind).toBe('insufficient');
+      expect(report.notes.every((note) => note.finding === null)).toBe(true);
       expect(calibrateTonic(frames)).toBeNull();
       expect(tracePoint(frames[20], phrase, TONIC)).toMatchObject({ cents: null, status: 'uncertain' });
     }
@@ -95,6 +105,64 @@ describe('acoustic pitch feedback from generated microphone waveforms', () => {
     const drill = slicePhrase(phrase, finding.start, finding.end);
     expect(drill.notes.map(({ swara }) => swara)).toEqual(['Ga', 'Pa']);
     expect(drill.curve[0]).toEqual({ time: 0, cents: 400 });
+  });
+
+  it('detects a late entry to a note only one semitone from the previous one', () => {
+    const semitone: Phrase = {
+      ...phrase,
+      notes: phrase.notes.map((note) => note.swara === 'Ga' ? { ...note, swara: 'Ri', cents: 100 } : note),
+      curve: phrase.curve.map((point) => point.cents === 400 ? { ...point, cents: 100 } : point),
+    };
+    const frames = sing(semitone, (time, target) => time >= 0.6 && time < 0.84 ? 0 : target);
+    const { finding, notes } = analyzeAttemptReport(frames, semitone, TONIC);
+    expect(finding).toMatchObject({ kind: 'late', swara: 'Ri' });
+    expect(finding.seconds).toBeGreaterThan(0.16);
+    expect(notes[1].finding).toEqual(finding);
+  });
+
+  it('detects a missing Ga between two clear notes and focuses the retry', () => {
+    const frames = singWithGaps((time) => time < 0.6 || time >= 1.2);
+    const { finding, notes } = analyzeAttemptReport(frames, phrase, TONIC);
+    expect(finding).toMatchObject({ kind: 'missing', swara: 'Ga', start: 0, end: 1.2 });
+    expect(notes[1]).toMatchObject({ index: 1, start: 0.6, end: 1.2, coverage: 0, finding });
+    expect(notes[0].finding).toBeNull();
+    expect(analyzeTrace(frames, phrase, TONIC).find(({ time }) => time > 0.9)).toMatchObject({ cents: null, status: 'uncertain' });
+  });
+
+  it('distinguishes a brief correct note from a skipped change while singing', () => {
+    const short = singWithGaps((time) => time < 0.77 || time >= 1.2);
+    expect(analyzeAttempt(short, phrase, TONIC)).toMatchObject({ kind: 'short', swara: 'Ga' });
+
+    const held = sing(phrase, (time, target) => time >= 0.6 && time < 1.2 ? 0 : target);
+    expect(analyzeAttempt(held, phrase, TONIC)).toMatchObject({ kind: 'missing', swara: 'Ga' });
+  });
+
+  it('leaves an unrecorded note unassessed and retains other independent mistakes', () => {
+    const frames = sing(phrase, (_, target) => target === 400 ? target - 42 : target === 700 ? target + 72 : target);
+    const full = analyzeAttemptReport(frames, phrase, TONIC);
+    expect(full.finding).toMatchObject({ kind: 'sharp', swara: 'Pa' });
+    expect(full.notes.map(({ finding }) => finding?.kind)).toEqual([undefined, 'flat', 'sharp']);
+
+    const earlyStop = analyzeAttemptReport(frames.filter(({ time }) => time < 1.2), phrase, TONIC);
+    expect(earlyStop.finding).toMatchObject({ kind: 'flat', swara: 'Ga' });
+    expect(earlyStop.notes[2]).toMatchObject({ coverage: 0, finding: null });
+  });
+
+  it('does not score rests as pitch deviations or count them as missing singing', () => {
+    const rested: Phrase = {
+      id: 'rested', title: 'Sa, rest, Ga', duration: 3.2, beats: [0, 0.4, 0.8, 1.2, 1.6, 2, 2.4, 2.8],
+      notes: [{ swara: 'Sa', cents: 0, start: 0, end: 0.4 }, { swara: 'Ga', cents: 400, start: 2.8, end: 3.2 }],
+      curve: [{ time: 0, cents: 0 }, { time: 0.4, cents: 0 }, { time: 2.8, cents: 400 }, { time: 3.2, cents: 400 }],
+    };
+    const tone = voicedAudio((time) => time < 2.8 ? 0 : 400);
+    const frames = track(rested.duration + 0.1, (time, rate) => {
+      const sample = tone(time, rate);
+      return time < 0.4 || (time > 1 && time < 1.8) || time >= 2.8 ? sample : 0;
+    }, 48_000);
+    const restFrame = frames.find(({ time }) => time > 1.4)!;
+    expect(restFrame.hz).not.toBeNull();
+    expect(tracePoint(restFrame, rested, TONIC).status).toBe('uncertain');
+    expect(analyzeAttempt(frames, rested, TONIC).kind).toBe('good');
   });
 
   it('identifies loss of the shape of a gamaka even when its midpoint is on pitch', () => {

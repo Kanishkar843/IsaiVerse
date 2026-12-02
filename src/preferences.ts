@@ -19,7 +19,7 @@ export function readPreferences(): Preferences {
 
     const record = saved as Record<string, unknown>
     return {
-      lessonId: record.lessonId === 'tamil-folk' ? record.lessonId : defaults.lessonId,
+      lessonId: typeof record.lessonId === 'string' && /^[a-z0-9-]{1,80}$/u.test(record.lessonId) ? record.lessonId : defaults.lessonId,
       tonic: typeof record.tonic === 'number' && record.tonic >= MIN_SHRUTI_HZ && record.tonic <= MAX_SHRUTI_HZ ? record.tonic : null,
       drone: typeof record.drone === 'boolean' ? record.drone : defaults.drone,
       voiceLocale: record.voiceLocale === 'ta-IN' || record.voiceLocale === 'hi-IN' ? record.voiceLocale : defaults.voiceLocale,

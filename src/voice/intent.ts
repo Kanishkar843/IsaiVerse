@@ -3,7 +3,7 @@ import { musicVocabulary } from './vocabulary';
 type LessonId = 'sarali' | 'tamil-folk';
 type Topic = 'shruti' | 'swara' | 'gamaka' | 'raga' | 'pitch' | 'rhythm' | 'pronunciation' | 'sarali' | 'feedback';
 
-export type IntentContext = { lessonId?: LessonId; phase?: string };
+export type IntentContext = { lessonId?: string; phase?: string };
 
 export type Intent =
   | { type: 'start'; lessonId?: LessonId }

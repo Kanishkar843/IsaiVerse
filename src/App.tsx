@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { analyzeAttempt, analyzeTrace, calibrateTonic, slicePhrase, tracePoint } from './audio/analysis'
+import { analyzeAttemptReport, analyzeTrace, calibrateTonic, slicePhrase, tracePoint, type NoteFeedback } from './audio/analysis'
 import { AudioEngine } from './audio/engine'
 import { LESSONS } from './lessons'
 import { MAX_SHRUTI_HZ, MIN_SHRUTI_HZ, type Finding, type Lesson, type Phase, type Phrase, type PitchFrame, type TracePoint } from './model'
 import { readPreferences, savePreferences, type SpeechLocale } from './preferences'
+import { findSongCommand } from './songbook'
 import Studio from './ui/Studio'
 import { isSpeechRecognitionAvailable, parseIntent, recognizeCommand, speakGuru } from './voice'
 
@@ -71,16 +72,19 @@ export default function App() {
   const [tonic, setTonic] = useState(preferences.tonic ?? DEFAULT_TONIC)
   const [calibrated, setCalibrated] = useState(preferences.tonic !== null)
   const [drone, setDrone] = useState(preferences.drone)
+  const [phraseIndex, setPhraseIndex] = useState(0)
   const [reference, setReference] = useState(lesson.phrase)
   const [trace, setTrace] = useState<TracePoint[]>([])
   const [playhead, setPlayhead] = useState<number | null>(null)
   const [finding, setFinding] = useState<Finding | null>(null)
+  const [noteFeedback, setNoteFeedback] = useState<NoteFeedback[]>([])
   const [message, setMessage] = useState('Choose a lesson or tell the guru what you’d like to practice.')
   const [error, setError] = useState<string | null>(null)
   const [transcript, setTranscript] = useState('')
   const [voiceRecording, setVoiceRecording] = useState(false)
   const [voiceLocale, setVoiceLocale] = useState<SpeechLocale>(preferences.voiceLocale)
   const [speechCloudAllowed, setSpeechCloudAllowed] = useState(false)
+  const currentPhrase = lesson.phrases?.[phraseIndex] ?? lesson.phrase
 
   const audio = useRef<AudioEngine | null>(null)
   const operation = useRef<AbortController | null>(null)
@@ -247,6 +251,7 @@ export default function App() {
     setReference(phrase)
     setTrace([])
     setFinding(null)
+    setNoteFeedback([])
     setPhase('listen')
     updateDrone()
     await say('Listen to the phrase, then sing it back after the count-in.', signal)
@@ -284,7 +289,7 @@ export default function App() {
       onError: (failure) => { captureError = failure; finish() },
     })
     if (signal.aborted) throw abortError()
-    const interval = phrase.beats[1] ?? phrase.notes[0]?.end ?? 0.75
+    const interval = phrase.beatInterval ?? phrase.beats[1] ?? phrase.notes[0]?.end ?? 0.75
     const countIn = audioEngine.playCountIn(2, interval)
     attemptStart = countIn.startAt + 2 * interval
     await waitForPlayback(countIn, audioEngine, signal)
@@ -310,9 +315,10 @@ export default function App() {
     audioEngine.stopCapture()
     if (captureError) throw captureError
     setPlayhead(null)
-    const result = analyzeAttempt(frames, phrase, tonicValue.current)
+    const { finding: result, notes } = analyzeAttemptReport(frames, phrase, tonicValue.current)
     setTrace(analyzeTrace(frames, phrase, tonicValue.current))
     setFinding(result)
+    setNoteFeedback(notes)
     const needsCorrection = result.kind !== 'good' && result.kind !== 'insufficient'
     drill.current = null
     if (needsCorrection) {
@@ -336,16 +342,32 @@ export default function App() {
 
   function selectLesson(next: Lesson) {
     setLesson(next)
+    setPhraseIndex(0)
     setReference(next.phrase)
     setTrace([])
     setFinding(null)
+    setNoteFeedback([])
     setError(null)
     drill.current = null
     setPhase('ready')
     setMessage(`${next.title} is ready. Listen first or start a guided attempt.`)
   }
 
-  function start(next = lesson) {
+  function selectPhrase(index: number) {
+    const phrase = lesson.phrases?.[index]
+    if (operation.current || command.current || !phrase) return
+    setPhraseIndex(index)
+    setReference(phrase)
+    setTrace([])
+    setFinding(null)
+    setNoteFeedback([])
+    setError(null)
+    drill.current = null
+    setPhase('ready')
+    setMessage(`${lesson.title}, ${phrase.title.toLowerCase()}. Listen first or start an attempt.`)
+  }
+
+  function start(next = lesson, index = phraseIndex) {
     run(async (audioEngine, signal) => {
       drill.current = null
       setPhase('speaking')
@@ -356,19 +378,20 @@ export default function App() {
           return
         }
       }
-      await practice(next.phrase, audioEngine, signal)
+      await practice(next.phrases?.[index] ?? next.phrase, audioEngine, signal)
     })
   }
 
   function replay(slower = false) {
     const target = slower ? drill.current : null
-    const phrase = target?.phrase ?? lesson.phrase
+    const phrase = target?.phrase ?? currentPhrase
     run(async (audioEngine, signal) => {
       setPhase('listen')
       updateDrone()
       setReference(phrase)
       setTrace([])
       setFinding(null)
+      setNoteFeedback([])
       setMessage(slower ? 'Listen to the phrase at a slower tempo.' : 'Listen to the guru’s reference, then try it yourself.')
       const speed = slower && !target?.slowed ? DRILL_SPEED : 1
       await waitForPlayback(audioEngine.playPhrase(phrase, tonicValue.current, { speed }), audioEngine, signal, speed)
@@ -390,6 +413,7 @@ export default function App() {
       notes: phrase.notes.map((note) => ({ ...note, start: slowed(note.start), end: slowed(note.end) })),
       curve: phrase.curve.map((point) => ({ ...point, time: slowed(point.time) })),
       beats: phrase.beats.map(slowed),
+      beatInterval: phrase.beatInterval === undefined ? undefined : slowed(phrase.beatInterval),
     }, audioEngine, signal, true))
   }
 
@@ -415,11 +439,17 @@ export default function App() {
       return
     }
     if (operation.current) return
+    const song = findSongCommand(text)
+    if (song && (intent.type === 'start' || intent.type === 'clarify')) {
+      selectLesson(song)
+      start(song, 0)
+      return
+    }
     switch (intent.type) {
       case 'start': {
         const next = LESSONS.find((entry) => entry.id === intent.lessonId) ?? lesson
         if (next !== lesson) selectLesson(next)
-        start(next)
+        start(next, next === lesson ? phraseIndex : 0)
         break
       }
       case 'calibrate': calibrateOnly(); break
@@ -429,7 +459,7 @@ export default function App() {
         const next = LESSONS.find((entry) => entry.id === intent.lessonId)
         if (next) {
           selectLesson(next)
-          start(next)
+          start(next, 0)
         }
         break
       }
@@ -438,7 +468,7 @@ export default function App() {
         const requestedLesson = /thann[aā]n[eē]|தன்னானே|tamil|folk/i.test(text) ? LESSONS[1] : lesson
         respond(requestedLesson.id === 'tamil-folk'
           ? HELP.pronunciation
-          : `The swaras in this phrase are ${requestedLesson.phrase.notes.map((note) => note.swara).join(', ')}.`)
+          : `The swaras in this phrase are ${(requestedLesson === lesson ? currentPhrase : requestedLesson.phrase).notes.map((note) => note.swara).join(', ')}.`)
         break
       }
       case 'clarify': respond(intent.message); break
@@ -477,8 +507,8 @@ export default function App() {
   }
 
   return <Studio
-    lessons={LESSONS} lesson={lesson} phase={phase} tonic={tonic} calibrated={calibrated} drone={drone}
-    reference={reference} trace={trace} playhead={playhead} finding={finding} message={message} error={error}
+    lessons={LESSONS} lesson={lesson} phraseIndex={phraseIndex} phase={phase} tonic={tonic} calibrated={calibrated} drone={drone}
+    reference={reference} trace={trace} playhead={playhead} finding={finding} noteFeedback={noteFeedback} message={message} error={error}
     transcript={transcript} voiceAvailable={isSpeechRecognitionAvailable()}
     voiceLabel="You can type a command or dictate into this field with Wispr Flow."
     voiceRecording={voiceRecording} speechCloudAllowed={speechCloudAllowed} voiceLocale={voiceLocale}
@@ -487,6 +517,7 @@ export default function App() {
       if (next && !operation.current && !command.current) selectLesson(next)
     }}
     onStart={() => start()} onReplay={() => replay()} onFinish={() => endAttempt.current?.()}
+    onSelectPhrase={selectPhrase}
     onRetry={retry} onCalibrate={calibrateOnly} onStop={stop}
     onTonicChange={(hz) => {
       if (operation.current || command.current || !Number.isFinite(hz) || hz < MIN_SHRUTI_HZ || hz > MAX_SHRUTI_HZ) return
@@ -495,6 +526,7 @@ export default function App() {
       setCalibrated(true)
       setTrace([])
       setFinding(null)
+      setNoteFeedback([])
       drill.current = null
       updateDrone()
     }}

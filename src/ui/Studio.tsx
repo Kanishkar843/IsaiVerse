@@ -1,16 +1,20 @@
 import { useEffect, useRef, type CSSProperties, type FormEvent } from 'react';
 import {
-  AudioLines, BookOpen, Check, Headphones, Mic, Minus, Music2, Play, Plus,
+  AudioLines, BookOpen, Headphones, Mic, Minus, Music2, Play, Plus,
   RotateCcw, Send, Settings2, Sparkles, Square, Timer, Volume2, Waves,
 } from 'lucide-react';
 import { MAX_SHRUTI_HZ, MIN_SHRUTI_HZ, type Finding, type Lesson, type Phase, type Phrase, type TracePoint } from '../model';
 import type { SpeechLocale } from '../preferences';
+import type { NoteFeedback as NoteResult } from '../audio/analysis';
+import { LessonCatalog } from './LessonCatalog';
+import { NoteFeedback } from './NoteFeedback';
 import { PitchGraph } from './PitchGraph';
 import './studio.css';
 
 export interface StudioProps {
   lessons: readonly Lesson[];
   lesson: Lesson;
+  phraseIndex: number;
   phase: Phase;
   tonic: number;
   calibrated: boolean;
@@ -19,6 +23,7 @@ export interface StudioProps {
   trace: readonly TracePoint[];
   playhead: number | null;
   finding: Finding | null;
+  noteFeedback?: readonly NoteResult[];
   message: string;
   error: string | null;
   transcript: string;
@@ -28,6 +33,7 @@ export interface StudioProps {
   voiceLocale: SpeechLocale;
   speechCloudAllowed: boolean;
   onSelectLesson: (id: string) => void;
+  onSelectPhrase: (index: number) => void;
   onStart: () => void;
   onReplay: () => void;
   onFinish: () => void;
@@ -182,14 +188,19 @@ function PracticeCard({ props }: { props: StudioProps }) {
   const replayDisabled = !ready || props.voiceRecording;
   const activeLive = recording || props.phase === 'calibrating';
   const hasDrill = Boolean(props.finding && !['good', 'insufficient'].includes(props.finding.kind));
-  const beat = props.reference.beats[1] ?? props.reference.notes[0]?.end;
+  const beat = props.reference.beatInterval ?? props.reference.beats[1] ?? props.reference.notes[0]?.end;
   const bpm = beat ? Math.round(60 / beat) : props.lesson.bpm;
+  const parts = props.lesson.phrases ?? [props.lesson.phrase];
+  const scriptLanguage = props.lesson.id === 'tamil-folk' ? 'ta' : undefined;
+  const song = props.lesson.category === 'Song';
+  const noteFeedback = props.noteFeedback ?? [];
 
   return (
     <section className="studio-card card-padding practice-card" aria-labelledby="practice-heading">
       <div className="card-head">
         <div>
-          <h2 className="card-title practice-heading" id="practice-heading">{props.lesson.title}</h2>
+          <h2 className="card-title practice-heading" id="practice-heading" tabIndex={-1}>{props.lesson.title}</h2>
+          {song && <p className="lesson-origin">{props.lesson.subtitle}</p>}
           <div className="practice-meta">
             <span><Timer size={14} aria-hidden="true" /> {bpm} BPM</span>
             <span><Music2 size={14} aria-hidden="true" /> {props.reference.title}</span>
@@ -198,7 +209,25 @@ function PracticeCard({ props }: { props: StudioProps }) {
         <span className="phase-pill" role="status" data-live={activeLive}>{PHASE_LABEL[props.phase]}</span>
       </div>
       <p className="card-copy">{props.lesson.description}</p>
-      {props.lesson.script && <p className="lesson-script" lang={props.lesson.id === 'tamil-folk' ? 'ta' : 'en-IN'}>{props.lesson.script}</p>}
+      {props.lesson.script && <p className="lesson-script" lang={scriptLanguage}>{props.lesson.script}</p>}
+      {song && (
+        <p className="lesson-script swara-script">
+          <span className="sr-only">Swaras in this phrase </span>
+          {props.reference.notes.map((note) => note.swara).join(' · ')}
+        </p>
+      )}
+      {parts.length > 1 && (
+        <nav className="phrase-navigation" aria-label="Song phrases">
+          <label className="catalog-filter phrase-picker">
+            <span className="sr-only">Practice phrase</span>
+            <select value={props.phraseIndex} disabled={replayDisabled} onChange={(event) => props.onSelectPhrase(Number(event.target.value))}>
+              {parts.map((part, index) => <option value={index} key={part.id}>{part.title} of {parts.length}</option>)}
+            </select>
+          </label>
+          <button type="button" className="studio-button ghost" onClick={() => props.onSelectPhrase(props.phraseIndex - 1)} disabled={replayDisabled || props.phraseIndex === 0}>Previous phrase</button>
+          <button type="button" className="studio-button ghost" onClick={() => props.onSelectPhrase(props.phraseIndex + 1)} disabled={replayDisabled || props.phraseIndex >= parts.length - 1}>Next phrase</button>
+        </nav>
+      )}
       <div className="practice-actions">
         {recording ? (
           <button type="button" className="studio-button primary" data-recording="true" onClick={props.onFinish}>
@@ -229,6 +258,14 @@ function PracticeCard({ props }: { props: StudioProps }) {
           {props.finding && props.finding.message !== props.message && props.message && <p>{props.finding.message}</p>}
         </div>
       </div>
+      {noteFeedback.length > 0 && <NoteFeedback notes={noteFeedback} />}
+      {props.lesson.source && (
+        <p className="lesson-source">
+          {props.lesson.source.url
+            ? <a href={props.lesson.source.url} target="_blank" rel="noreferrer">{props.lesson.source.label}</a>
+            : props.lesson.source.label}
+        </p>
+      )}
     </section>
   );
 }
@@ -238,10 +275,28 @@ export default function Studio(props: StudioProps) {
   const practice = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (window.location.hash === '#lesson-library') {
+      const library = document.getElementById('lesson-library');
+      document.getElementById('lesson-heading')?.focus({ preventScroll: true });
+      library?.scrollIntoView({ block: 'start' });
+    }
+  }, []);
+
+  useEffect(() => {
     if (props.phase === 'listen' && window.matchMedia('(max-width: 849px)').matches) {
       practice.current?.scrollIntoView({ block: 'start' });
     }
   }, [props.phase]);
+
+  function openLesson(id: string) {
+    props.onSelectLesson(id);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('practice-heading');
+      heading?.focus({ preventScroll: true });
+      if (window.matchMedia('(max-width: 849px)').matches) practice.current?.scrollIntoView({ block: 'start' });
+      else heading?.scrollIntoView({ block: 'nearest' });
+    });
+  }
 
   return (
     <>
@@ -251,7 +306,10 @@ export default function Studio(props: StudioProps) {
             <span className="studio-mark"><AudioLines size={22} aria-hidden="true" /></span>
             <span>IsaiVerse <strong>AI</strong></span>
           </a>
-          <span className="studio-status"><Headphones size={17} aria-hidden="true" /> <span>Headphones help</span></span>
+          <div className="studio-header-actions">
+            <a href="#lesson-library" className="library-link" onClick={() => document.getElementById('lesson-heading')?.focus({ preventScroll: true })}><BookOpen size={16} aria-hidden="true" /> Browse lessons</a>
+            <span className="studio-status"><Headphones size={17} aria-hidden="true" /> <span>Headphones help</span></span>
+          </div>
         </div>
       </header>
       <main className="studio-shell">
@@ -270,31 +328,7 @@ export default function Studio(props: StudioProps) {
             <PracticeCard props={props} />
           </div>
           <TuningCard props={props} busy={busy} />
-          <section className="studio-card card-padding lessons-card" aria-labelledby="lesson-heading">
-              <div className="card-icon-title">
-                <BookOpen size={19} aria-hidden="true" />
-                <h2 className="card-title" id="lesson-heading">Lessons</h2>
-              </div>
-              <div className="lesson-list">
-                {props.lessons.map((lesson) => {
-                  const selected = lesson.id === props.lesson.id;
-                  return (
-                    <button
-                      type="button"
-                      className="lesson-option"
-                      key={lesson.id}
-                      aria-pressed={selected}
-                      disabled={busy || props.voiceRecording}
-                      onClick={() => props.onSelectLesson(lesson.id)}
-                    >
-                      <span className="lesson-icon"><Music2 size={17} aria-hidden="true" /></span>
-                      <span className="lesson-text"><strong>{lesson.title}</strong><small>{lesson.subtitle}</small></span>
-                      {selected && <Check size={16} className="lesson-selected" aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-              </div>
-          </section>
+          <LessonCatalog lessons={props.lessons} lessonId={props.lesson.id} locked={busy || props.voiceRecording} onSelect={openLesson} />
         </div>
       </main>
     </>

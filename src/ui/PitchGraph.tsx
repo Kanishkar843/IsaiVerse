@@ -105,11 +105,25 @@ function drawPitchGraph(canvas: HTMLCanvasElement, { reference, trace, playhead 
   }
 
   if (reference.curve.length > 0) {
+    const sounded: { start: number; end: number }[] = [];
+    for (const note of reference.notes) {
+      const segment = sounded.at(-1);
+      if (segment && note.start - segment.end < 0.0001) segment.end = Math.max(segment.end, note.end);
+      else sounded.push({ start: note.start, end: note.end });
+    }
     context.strokeStyle = PALETTE.reference;
     context.lineWidth = 2;
     context.beginPath();
-    context.moveTo(x(reference.curve[0].time), y(reference.curve[0].cents));
-    for (const point of reference.curve) context.lineTo(x(point.time), y(point.cents));
+    let index = 0;
+    let previousSegment = -1;
+    for (const point of reference.curve) {
+      while (index < sounded.length && point.time > sounded[index].end + 0.0001) index += 1;
+      const segment = sounded[index];
+      if (!segment || point.time < segment.start - 0.0001) continue;
+      if (previousSegment === index) context.lineTo(x(point.time), y(point.cents));
+      else context.moveTo(x(point.time), y(point.cents));
+      previousSegment = index;
+    }
     context.stroke();
   }
 

@@ -1,4 +1,5 @@
 import type { Lesson, Note, Phrase, PitchPoint } from './model'
+import { SONGS } from './songbook'
 
 const swaras = {
   Sa: [0, 'a'], Ri: [100, 'i'], Ga: [400, 'a'], Ma: [500, 'a'],
@@ -44,6 +45,7 @@ function createPhrase(
 export const LESSONS: Lesson[] = [
   {
     id: 'sarali',
+    category: 'Warm-up',
     title: 'Sarali Varisai',
     subtitle: 'Carnatic foundations',
     description: 'Sing Sa, Ri, Ga, Ma and Pa in Mayamalavagowla, with one swara per beat.',
@@ -55,6 +57,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'tamil-folk',
+    category: 'Warm-up',
     title: 'Thannane',
     subtitle: 'Tamil folk-style phrase',
     description: 'Try a short Tamil folk-style refrain with a gentle slide into Ga and a return to Sa.',
@@ -64,4 +67,5 @@ export const LESSONS: Lesson[] = [
       ['Sa', 1, 'a', 'Than'], ['Ga', 1, 'a', 'Naa'], ['Pa', 1, 'e', 'Ne'], ['Ga', 1, 'a', 'Thaa'], ['Sa', 1, 'e', 'Ne'],
     ], { 1: [[0.03, -120], [0.14, -115], [0.34, 35], [0.52, 0]], 3: [[0.04, 105], [0.30, 0]] }),
   },
+  ...SONGS,
 ]

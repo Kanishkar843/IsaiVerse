@@ -22,6 +22,7 @@ export interface Phrase {
   notes: Note[]
   curve: PitchPoint[]
   beats: number[]
+  beatInterval?: number
 }
 
 export interface PitchFrame {
@@ -38,7 +39,7 @@ export interface TracePoint {
 }
 
 export interface Finding {
-  kind: 'flat' | 'sharp' | 'early' | 'late' | 'unstable' | 'good' | 'insufficient'
+  kind: 'flat' | 'sharp' | 'early' | 'late' | 'unstable' | 'missing' | 'short' | 'good' | 'insufficient'
   message: string
   start: number
   end: number
@@ -48,13 +49,17 @@ export interface Finding {
 }
 
 export interface Lesson {
-  id: 'sarali' | 'tamil-folk'
+  id: string
   title: string
   subtitle: string
   description: string
   script?: string
   bpm: number
   phrase: Phrase
+  phrases?: readonly Phrase[]
+  category?: 'Song' | 'Warm-up'
+  aliases?: readonly string[]
+  source?: { label: string; url?: string }
 }
 
 export type Phase = 'ready' | 'speaking' | 'calibrating' | 'listen' | 'count-in' | 'recording' | 'feedback' | 'correction'
